@@ -7,6 +7,9 @@ export function Navbar() {
         <span className="brand-mark">Q</span>
         <span>Queueless</span>
       </Link>
+      <nav className="nav-links" aria-label="Primary navigation">
+        <Link to="/">Home</Link>
+      </nav>
     </header>
   );
 }
