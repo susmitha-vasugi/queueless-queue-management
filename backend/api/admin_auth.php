@@ -51,6 +51,7 @@ if ($action === 'logout') {
         'httponly' => $cookieParams['httponly'],
         'samesite' => $cookieParams['samesite'] ?? 'Lax',
     ]);
+    
     json_response([
         'success' => true,
         'message' => 'Administrator logged out.',
