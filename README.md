@@ -172,3 +172,7 @@ The project is in **Phase 2 – Core Development**. All frontend pages are rende
 - **Project phase:** Phase 2 – Core Development
 - **Start date:** 07 December 2026
 - **End date:** 31 December 2026
+- ## Project Demo Video
+
+Watch the Queueless Queue Management System Demo:
+[Click here to watch the video](https://youtu.be/zJ_u9nWR180)
