@@ -1,5 +1,5 @@
-import { redirect } from "react-router";
+import { Navigate } from "react-router";
 
-export function loader() {
-  return redirect("/admin/login");
+export default function AdminLoginAlias() {
+  return <Navigate to="/admin/login" replace />;
 }

@@ -14,8 +14,8 @@ Queueless is a full-stack queue management system consisting of:
    - **PHP built-in server** listens on port `8001` with document root `C:\Projects\queueless`.
    - **Vite / React Router dev server** runs at port `5173` and proxies `/backend/api` requests to PHP via `VITE_BACKEND_ORIGIN` (defaults to `http://localhost:8001`). The browser makes same-origin requests to Vite, including from mobile devices on the same Wi-Fi.
 2. **Production build mode:**
-   - Building `frontend/` (`npm run build`) generates `frontend/build/client` and `frontend/build/server/index.js`.
-   - The production app requires `VITE_API_BASE_URL` to be set to the absolute public PHP API URL before building. Vercel deployments should use the hosted HTTPS API URL, not `localhost` or a local port.
+   - Building `frontend/` (`npm run build`) generates a static single-page app in `frontend/build/client`.
+   - Set `VITE_API_BASE_URL` to the absolute public PHP API URL in the Vercel project before building. Never use `localhost` or a local port for a production deployment.
 
 ---
 
@@ -135,36 +135,45 @@ Once **MySQL**, **PHP (`:8001`)**, and **Frontend (`:5173`)** are all running, o
 
 ## Running a Production Build (Optional)
 
-To test the production SSR build:
+To check the static production build:
 
-1. Build and start the React Router server:
-   ```powershell
-   Set-Location c:\Projects\queueless\frontend
-   $env:VITE_API_BASE_URL = "http://localhost:8001/backend/api"
-   npm.cmd run build
-   npm.cmd run start
-   ```
-2. Keep MySQL (`3306`) and PHP (`:8001`) running, then open `http://localhost:3000/`. The API is a different origin, so PHP CORS must allow `http://localhost:3000`.
+```powershell
+Set-Location C:\Projects\queueless\frontend
+npm.cmd run typecheck
+npm.cmd run build
+```
+
+The deployable site is in `frontend/build/client`. Vercel serves it with the SPA route fallback configured in `frontend/vercel.json`. For interactive local development and API proxying, use `npm.cmd run dev` as described above.
 
 ---
 
 ## Deploying the Frontend to Vercel
 
-The PHP API must be hosted separately at a public HTTPS URL; Vercel cannot reach PHP running on your laptop or at `localhost`.
+The PHP API must be hosted separately at a public HTTPS URL; Vercel cannot reach PHP running on your laptop or at `localhost`. The Vercel guide is also available in [DEPLOY.md](DEPLOY.md).
 
-1. In Vercel, set the frontend project's **Root Directory** to `frontend` and add this environment variable for each environment you deploy (Production, Preview, or both):
+1. In Vercel, set the frontend project's **Root Directory** to `frontend`, build command to `npm run build`, output directory to `build/client`, and install command to `npm ci`. These build and output settings are also in `frontend/vercel.json`. Add this environment variable for each environment you deploy (Production, Preview, or both):
    ```text
    VITE_API_BASE_URL=https://<public-php-host>/backend/api
    ```
    Replace `<public-php-host>` with the HTTPS hostname where the PHP API is deployed. Do not include a trailing slash. Redeploy after changing this build-time variable.
 2. On the PHP host, set `QUEUELESS_ALLOWED_ORIGINS` to the exact Vercel frontend origin(s), comma-separated, with no paths or trailing slash. For example:
    ```text
-   QUEUELESS_ALLOWED_ORIGINS=https://queueless-queue-management-git-main-ab-6235.vercel.app,https://<production-domain>
+   QUEUELESS_ALLOWED_ORIGINS=https://<your-production-project>.vercel.app
    ```
-   Put it in `backend/.env` or the PHP host's environment, then restart PHP. Add each Preview URL that needs access; do not use `*`.
+   This is an example, not a confirmed live URL. Put the real origin in `backend/.env` or the PHP host's environment, then restart PHP. Add each Preview URL that needs access; do not use `*`.
 3. Keep the PHP API on HTTPS. CORS allows the listed origins with credentials, and PHP sets `SameSite=None; Secure` session cookies for HTTPS so admin sessions can be sent by the Vercel frontend.
 
 The backend's CORS allowlist is configured in `backend/config/config.php`; its environment-file format is documented in `backend/.env.example`.
+
+After connecting the GitHub repository to Vercel and selecting its production branch, pushes to that branch deploy automatically. This checkout is currently on `main`; from the repository root, push it with:
+
+```powershell
+git add README.md HOW_TO_RUN.md DEPLOY.md frontend\react-router.config.ts frontend\vercel.json frontend\app\routes\admin-login-alias.tsx frontend\app\routes\display-alias.tsx
+git commit -m "Configure Vercel deployment"
+git push origin main
+```
+
+No live deployment URL is recorded because one has not been verified. Example hostnames above are placeholders.
 
 ---
 

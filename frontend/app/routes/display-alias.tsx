@@ -1,5 +1,5 @@
-import { redirect } from "react-router";
+import { Navigate } from "react-router";
 
-export function loader() {
-  return redirect("/display");
+export default function DisplayAlias() {
+  return <Navigate to="/display" replace />;
 }
