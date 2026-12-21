@@ -15,6 +15,7 @@ export default defineConfig(({ mode }) => {
       host: true,
       port: 5173,
       strictPort: true,
+      // This proxy is dev-only; production bundles use VITE_API_BASE_URL.
       proxy: {
         "/backend": {
           target: backendOrigin,

@@ -165,13 +165,10 @@ class QueueApiError extends Error {
   }
 }
 
-const defaultApiBaseUrl =
-  typeof window === "undefined"
-    ? "http://localhost:8001/backend/api"
-    : `${window.location.protocol}//${window.location.hostname}:8001/backend/api`;
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || defaultApiBaseUrl
-).replace(/\/+$/, "");
+const configuredApiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "")
+  .trim()
+  .replace(/\/+$/, "");
+const API_BASE_URL = configuredApiBaseUrl || (import.meta.env.DEV ? "/backend/api" : "");
 
 const QueueContext = createContext<QueueContextValue | null>(null);
 
@@ -180,6 +177,13 @@ async function requestApi<T>(
   method = "GET",
   body?: Record<string, unknown>,
 ): Promise<ApiEnvelope<T>> {
+  if (!API_BASE_URL) {
+    throw new QueueApiError(
+      "Could not connect to the PHP API: VITE_API_BASE_URL is not set for production. Set it in Vercel to the public PHP API URL, for example https://api.example.com/backend/api, then redeploy.",
+      null,
+    );
+  }
+
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/${endpoint}`, {
@@ -193,7 +197,7 @@ async function requestApi<T>(
     });
   } catch {
     throw new QueueApiError(
-      `Could not connect to the PHP API at ${API_BASE_URL}. Check that Apache/PHP is running and VITE_API_BASE_URL is correct.`,
+      `Could not connect to the PHP API at ${API_BASE_URL}. Verify VITE_API_BASE_URL and that the PHP backend is reachable.`,
       null,
     );
   }
@@ -205,7 +209,7 @@ async function requestApi<T>(
     const isProxyUnreachable = response.status === 502 || response.status === 503 || response.status === 504;
     throw new QueueApiError(
       isProxyUnreachable
-        ? `Could not connect to the PHP API via ${API_BASE_URL}. Check that the PHP server is running on port 8001.`
+        ? `Could not connect to the PHP API via ${API_BASE_URL}. Verify the API URL and PHP server availability.`
         : `The PHP API returned an invalid response (${response.status}).`,
       isProxyUnreachable ? null : response.status,
     );

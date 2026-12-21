@@ -34,6 +34,8 @@ npm run dev
 
 Your application will be available at `http://localhost:5173`.
 
+For Queueless local development, leave `VITE_API_BASE_URL` unset. Requests to `/backend/api` are proxied to PHP at `VITE_BACKEND_ORIGIN` (default `http://localhost:8001`).
+
 ## Building for Production
 
 Create a production build:
@@ -77,6 +79,8 @@ Make sure to deploy the output of `npm run build`
 │   ├── client/    # Static assets
 │   └── server/    # Server-side code
 ```
+
+For Vercel, configure `VITE_API_BASE_URL` as `https://<public-php-host>/backend/api` and allow the exact Vercel origin in PHP's `QUEUELESS_ALLOWED_ORIGINS`. See [the deployment instructions](../HOW_TO_RUN.md#deploying-the-frontend-to-vercel).
 
 ## Styling
 

@@ -139,13 +139,13 @@ Queueless/
    C:\xampp\php\php.exe -S 0.0.0.0:8001 -t C:\Projects\queueless
    ```
    If `php` is already on your PATH, use `php -S 0.0.0.0:8001 -t C:\Projects\queueless`. Keep this terminal open while testing. Port `8001` avoids the unrelated local server on port `8000`.
-4. The backend API base URL is `http://localhost:8001/backend/api/` on the laptop. The frontend derives the API hostname from the URL used to open it; for mobile use, both servers must be running and the phone must open the laptop's LAN IP.
+4. The backend API is available at `http://localhost:8001/backend/api/`. During Vite development, the frontend calls `/backend/api` through Vite's local proxy.
 
 ### D. Open and test the application
 
 Start the React frontend separately by following the Vite instructions below. The visitor registration, token status, and public queue display use the PHP APIs and require a running MySQL service and the existing `queueless_db` database.
 
-For frontend development with Vite hot reload, keep the PHP server running on port `8001`, open a second terminal in `frontend/`, run `npm.cmd install` once and then `npm.cmd run dev`, and visit `http://localhost:5173/`. On a phone connected to the same Wi-Fi, visit `http://<laptop-LAN-IP>:5173/` (find the IP using `ipconfig`). Allow PHP and Node through Windows Firewall if prompted.
+For frontend development with Vite hot reload, keep the PHP server running on port `8001`, open a second terminal in `frontend/`, run `npm.cmd install` once and then `npm.cmd run dev`, and visit `http://localhost:5173/`. On a phone connected to the same Wi-Fi, visit `http://<laptop-LAN-IP>:5173/` (find the IP using `ipconfig`). Allow PHP and Node through Windows Firewall if prompted. For Vercel deployment, set `VITE_API_BASE_URL` and PHP's `QUEUELESS_ALLOWED_ORIGINS` as described in [HOW_TO_RUN.md](./HOW_TO_RUN.md#deploying-the-frontend-to-vercel).
 
 The registration endpoint accepts a JSON `POST` with `service`, `visitor_name`, and `mobile`. The public display endpoint accepts `GET`; token status accepts `GET` with `token_id`. Admin and queue-management endpoints require an authenticated admin session and use live database records.
 

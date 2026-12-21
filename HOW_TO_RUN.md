@@ -12,10 +12,10 @@ Queueless is a full-stack queue management system consisting of:
 1. **Development mode (recommended):**
    - **MySQL** runs on `127.0.0.1:3306` serving `queueless_db`.
    - **PHP built-in server** listens on port `8001` with document root `C:\Projects\queueless`.
-   - **Vite / React Router dev server** runs at port `5173`. The frontend derives the API hostname from the browser URL, so laptop and mobile devices on the same Wi-Fi can use the same setup. PHP allows credentialed CORS from same-host development origins so admin session cookies (`PHPSESSID`) work.
+   - **Vite / React Router dev server** runs at port `5173` and proxies `/backend/api` requests to PHP via `VITE_BACKEND_ORIGIN` (defaults to `http://localhost:8001`). The browser makes same-origin requests to Vite, including from mobile devices on the same Wi-Fi.
 2. **Production build mode:**
    - Building `frontend/` (`npm run build`) generates `frontend/build/client` and `frontend/build/server/index.js`.
-   - Running `npm run start` serves the React Router app on port `3000`; it communicates with PHP on port `8001` using the browser's hostname.
+   - The production app requires `VITE_API_BASE_URL` to be set to the absolute public PHP API URL before building. Vercel deployments should use the hosted HTTPS API URL, not `localhost` or a local port.
 
 ---
 
@@ -102,7 +102,7 @@ Queueless is a full-stack queue management system consisting of:
 
 ## Step 3: Install & Start the React Frontend
 
-1. **Check `frontend/.env`:** Do not set `VITE_API_BASE_URL` for local development. The frontend builds the PHP API URL from the hostname used to open the page and uses port `8001`. `VITE_BACKEND_ORIGIN` only configures Vite's optional `/backend` proxy.
+1. **Check `frontend/.env`:** Leave `VITE_API_BASE_URL` unset during local development. Requests use `/backend/api` and Vite proxies them to `VITE_BACKEND_ORIGIN` (default `http://localhost:8001`).
 
 2. **Install dependencies** (first time only):
    ```powershell
@@ -140,11 +140,31 @@ To test the production SSR build:
 1. Build and start the React Router server:
    ```powershell
    Set-Location c:\Projects\queueless\frontend
+   $env:VITE_API_BASE_URL = "http://localhost:8001/backend/api"
    npm.cmd run build
    npm.cmd run start
    ```
-3. Keep MySQL (`3306`) and PHP (`:8001`) running, then open `http://localhost:3000/` (or `http://<laptop-LAN-IP>:3000/` on a phone).
-   *(The frontend API hostname follows the page URL; PHP allows credentialed same-host requests for admin session cookies.)*
+2. Keep MySQL (`3306`) and PHP (`:8001`) running, then open `http://localhost:3000/`. The API is a different origin, so PHP CORS must allow `http://localhost:3000`.
+
+---
+
+## Deploying the Frontend to Vercel
+
+The PHP API must be hosted separately at a public HTTPS URL; Vercel cannot reach PHP running on your laptop or at `localhost`.
+
+1. In Vercel, set the frontend project's **Root Directory** to `frontend` and add this environment variable for each environment you deploy (Production, Preview, or both):
+   ```text
+   VITE_API_BASE_URL=https://<public-php-host>/backend/api
+   ```
+   Replace `<public-php-host>` with the HTTPS hostname where the PHP API is deployed. Do not include a trailing slash. Redeploy after changing this build-time variable.
+2. On the PHP host, set `QUEUELESS_ALLOWED_ORIGINS` to the exact Vercel frontend origin(s), comma-separated, with no paths or trailing slash. For example:
+   ```text
+   QUEUELESS_ALLOWED_ORIGINS=https://queueless-queue-management-git-main-ab-6235.vercel.app,https://<production-domain>
+   ```
+   Put it in `backend/.env` or the PHP host's environment, then restart PHP. Add each Preview URL that needs access; do not use `*`.
+3. Keep the PHP API on HTTPS. CORS allows the listed origins with credentials, and PHP sets `SameSite=None; Secure` session cookies for HTTPS so admin sessions can be sent by the Vercel frontend.
+
+The backend's CORS allowlist is configured in `backend/config/config.php`; its environment-file format is documented in `backend/.env.example`.
 
 ---
 
@@ -159,4 +179,8 @@ To test the production SSR build:
 - **PowerShell blocks `npm` (`PSSecurityException`):**
   Run `npm.cmd` instead of `npm` (for example: `npm.cmd run dev`).
 - **Port `8001` or `5173` already in use:**
-  Stop the existing process on that port. If you change PHP's port, update the API URL in `frontend/app/context/QueueContext.tsx` and allow the frontend origin in `backend/config/config.php`.
+  Stop the existing process on that port or change `VITE_BACKEND_ORIGIN` in `frontend/.env`.
+- **Vercel shows `VITE_API_BASE_URL is not set`:**
+  Set `VITE_API_BASE_URL` in the Vercel project settings to the public PHP API URL and redeploy.
+- **Vercel requests fail with a browser CORS error:**
+  Add the exact Vercel origin to `QUEUELESS_ALLOWED_ORIGINS` on the PHP host and restart PHP.

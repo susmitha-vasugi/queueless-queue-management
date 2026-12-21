@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 const ESTIMATED_SERVICE_MINUTES_PER_TOKEN = 5;
 
-function load_queue_database_env_file(string $path): array
+function load_queue_env_file(string $path): array
 {
     if (!is_file($path)) {
         return [];
@@ -11,7 +11,7 @@ function load_queue_database_env_file(string $path): array
 
     $lines = file($path, FILE_IGNORE_NEW_LINES);
     if ($lines === false) {
-        throw new RuntimeException('Unable to read database environment file: ' . $path);
+        throw new RuntimeException('Unable to read environment file: ' . $path);
     }
 
     $values = [];
@@ -36,6 +36,7 @@ function load_queue_database_env_file(string $path): array
             'QUEUELESS_DB_NAME',
             'QUEUELESS_DB_USER',
             'QUEUELESS_DB_PASS',
+            'QUEUELESS_ALLOWED_ORIGINS',
         ], true)) {
             continue;
         }
@@ -56,10 +57,10 @@ function load_queue_database_env_file(string $path): array
 
 $projectRoot = dirname(__DIR__, 2);
 $fileEnvironment = array_merge(
-    load_queue_database_env_file($projectRoot . '/.env'),
-    load_queue_database_env_file(dirname(__DIR__) . '/.env')
+    load_queue_env_file($projectRoot . '/.env'),
+    load_queue_env_file(dirname(__DIR__) . '/.env')
 );
-$databaseEnvironmentValue = static function (string $name) use ($fileEnvironment) {
+$environmentValue = static function (string $name) use ($fileEnvironment) {
     $value = getenv($name);
     if ($value !== false) {
         return $value;
@@ -74,11 +75,11 @@ $databaseEnvironmentValue = static function (string $name) use ($fileEnvironment
 };
 
 // Process environment values take precedence over backend/.env and project-root .env.
-$databaseHost = $databaseEnvironmentValue('QUEUELESS_DB_HOST');
-$databasePort = $databaseEnvironmentValue('QUEUELESS_DB_PORT');
-$databaseName = $databaseEnvironmentValue('QUEUELESS_DB_NAME');
-$databaseUser = $databaseEnvironmentValue('QUEUELESS_DB_USER');
-$databasePassword = $databaseEnvironmentValue('QUEUELESS_DB_PASS');
+$databaseHost = $environmentValue('QUEUELESS_DB_HOST');
+$databasePort = $environmentValue('QUEUELESS_DB_PORT');
+$databaseName = $environmentValue('QUEUELESS_DB_NAME');
+$databaseUser = $environmentValue('QUEUELESS_DB_USER');
+$databasePassword = $environmentValue('QUEUELESS_DB_PASS');
 define('DB_HOST', $databaseHost === false || $databaseHost === '' ? '127.0.0.1' : $databaseHost);
 define('DB_PORT', $databasePort === false || $databasePort === '' ? 3306 : $databasePort);
 define('DB_NAME', $databaseName === false || $databaseName === '' ? 'queueless_db' : $databaseName);
@@ -97,6 +98,28 @@ $allowedOrigins = [
     'http://localhost:5500',
     'http://127.0.0.1:5500',
 ];
+$configuredAllowedOrigins = $environmentValue('QUEUELESS_ALLOWED_ORIGINS');
+if ($configuredAllowedOrigins !== false && trim($configuredAllowedOrigins) !== '') {
+    foreach (explode(',', $configuredAllowedOrigins) as $configuredOrigin) {
+        $configuredOrigin = trim($configuredOrigin);
+        $configuredOriginParts = parse_url($configuredOrigin);
+        if (
+            !is_array($configuredOriginParts)
+            || !in_array($configuredOriginParts['scheme'] ?? '', ['http', 'https'], true)
+            || empty($configuredOriginParts['host'])
+            || isset($configuredOriginParts['user'])
+            || isset($configuredOriginParts['pass'])
+            || isset($configuredOriginParts['path'])
+            || isset($configuredOriginParts['query'])
+            || isset($configuredOriginParts['fragment'])
+        ) {
+            throw new RuntimeException(
+                'QUEUELESS_ALLOWED_ORIGINS must contain comma-separated origins without paths, such as https://app.example.com.'
+            );
+        }
+        $allowedOrigins[] = $configuredOrigin;
+    }
+}
 $requestOrigin = $_SERVER['HTTP_ORIGIN'] ?? '';
 $originParts = parse_url($requestOrigin);
 $requestHostParts = parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''));
@@ -195,14 +218,16 @@ function start_admin_session(bool $rememberMe = false): void
     }
 
     $rememberLifetime = 60 * 60 * 24 * 30;
+    $secureCookie = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $sameSite = $secureCookie ? 'None' : 'Lax';
     ini_set('session.use_strict_mode', '1');
     ini_set('session.gc_maxlifetime', (string) $rememberLifetime);
     session_set_cookie_params([
         'lifetime' => $rememberMe ? $rememberLifetime : 0,
         'path' => '/',
-        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'secure' => $secureCookie,
         'httponly' => true,
-        'samesite' => 'Lax',
+        'samesite' => $sameSite,
     ]);
     session_start();
 
@@ -210,9 +235,9 @@ function start_admin_session(bool $rememberMe = false): void
         setcookie(session_name(), session_id(), [
             'expires' => time() + $rememberLifetime,
             'path' => '/',
-            'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+            'secure' => $secureCookie,
             'httponly' => true,
-            'samesite' => 'Lax',
+            'samesite' => $sameSite,
         ]);
     }
 }
