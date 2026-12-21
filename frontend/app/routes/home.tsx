@@ -80,6 +80,17 @@ export default function Home() {
   const [adminActionError, setAdminActionError] = useState("");
   const [isRefreshingAdminQueue, setIsRefreshingAdminQueue] = useState(false);
   const refreshLock = useRef(false);
+  const errorPresentation = (message: string, extraClassName = "") => {
+    const connectionError = message.startsWith("Could not connect to the PHP API");
+    return {
+      className: [
+        "visitor-error",
+        connectionError ? "visitor-connection-notice" : "",
+        extraClassName,
+      ].filter(Boolean).join(" "),
+      role: connectionError ? "status" as const : "alert" as const,
+    };
+  };
 
   useEffect(() => {
     if (isAdminLoggedIn) return;
@@ -355,7 +366,7 @@ export default function Home() {
             </header>
 
             {(apiError || adminActionError) && (
-              <p className="visitor-error mt-5" role="alert">
+              <p {...errorPresentation(apiError || adminActionError, "mt-5")}>
                 {apiError || adminActionError}
               </p>
             )}
@@ -509,7 +520,7 @@ export default function Home() {
                       </label>
 
                       {(formError || (apiError && services.length === 0 && !isLoading)) && (
-                        <p className="visitor-error" role="alert">
+                        <p {...errorPresentation(formError || apiError || "")}>
                           {formError || apiError}
                         </p>
                       )}
@@ -568,7 +579,7 @@ export default function Home() {
                           </button>
                         </div>
                       </form>
-                      {statusError && <p className="visitor-error" role="alert">{statusError}</p>}
+                      {statusError && <p {...errorPresentation(statusError)}>{statusError}</p>}
                     </section>
                   </section>
 
@@ -648,7 +659,7 @@ export default function Home() {
                         </div>
                       </div>
                       {(loginError || apiError) && (
-                        <p className="visitor-error admin-signin-error" role="alert">
+                        <p {...errorPresentation(apiError || loginError, "admin-signin-error")}>
                           {apiError || loginError}
                         </p>
                       )}
@@ -731,7 +742,7 @@ export default function Home() {
                 </div>
 
                 {confirmationError && (
-                  <p className="visitor-error" role="alert">{confirmationError}</p>
+                  <p {...errorPresentation(confirmationError)}>{confirmationError}</p>
                 )}
 
                 <button

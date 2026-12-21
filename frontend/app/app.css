@@ -751,6 +751,11 @@ td { border-bottom: 1px solid #edf1ef; padding: 12px 10px; color: #5d6d65; }
   color: #a23e35;
   font-size: 12px;
 }
+.visitor-error.visitor-connection-notice {
+  border: 1px solid #d8e1e9;
+  background: #f3f6f8;
+  color: #475569;
+}
 .registered-token {
   display: flex;
   flex-direction: column;
