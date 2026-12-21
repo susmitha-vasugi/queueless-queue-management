@@ -11,8 +11,8 @@ Queueless is a full-stack queue management system consisting of:
 
 1. **Development mode (recommended):**
    - **MySQL** runs on `127.0.0.1:3306` serving `queueless_db`.
-   - **PHP built-in server** listens on port `8001` with document root `C:\Projects\queueless`.
-   - **Vite / React Router dev server** runs at port `5173` and proxies `/backend/api` requests to PHP via `VITE_BACKEND_ORIGIN` (defaults to `http://localhost:8001`). The browser makes same-origin requests to Vite, including from mobile devices on the same Wi-Fi.
+   - **PHP built-in server** listens on `127.0.0.1:8001` with document root `C:\Projects\queueless`.
+   - **Vite / React Router dev server** runs at port `5173` and proxies `/backend/api` requests to PHP via `VITE_BACKEND_ORIGIN` (defaults to `http://127.0.0.1:8001`). The browser makes same-origin requests to Vite, including from mobile devices on the same Wi-Fi.
 2. **Production build mode:**
    - Building `frontend/` (`npm run build`) generates a static single-page app in `frontend/build/client`.
    - Set `VITE_API_BASE_URL` to the absolute public PHP API URL in the Vercel project before building. Never use `localhost` or a local port for a production deployment.
@@ -87,14 +87,14 @@ Queueless is a full-stack queue management system consisting of:
 2. **Start the PHP development server** from the project root (`c:\Projects\queueless`):
    ```powershell
    Set-Location c:\Projects\queueless
-   C:\xampp\php\php.exe -S 0.0.0.0:8001 -t C:\Projects\queueless
+   C:\xampp\php\php.exe -S 127.0.0.1:8001 -t C:\Projects\queueless
    ```
-   *(If `php` is on your system `PATH`, run `php -S 0.0.0.0:8001 -t C:\Projects\queueless` instead. Keep this terminal open. Binding to `0.0.0.0` is required for mobile devices on your Wi-Fi. Port `8001` avoids an unrelated server already using port `8000`.)*
+   *(If `php` is on your system `PATH`, run `php -S 127.0.0.1:8001 -t C:\Projects\queueless` instead. Keep this terminal open. The PHP server only needs to accept local connections because Vite proxies browser requests to it. Port `8001` avoids an unrelated server already using port `8000`.)*
 
 3. **Verify the backend & database connection:**
-   Open `http://localhost:8001/backend/api/public_display.php` in your browser or run:
+   Open `http://127.0.0.1:8001/backend/api/public_display.php` in your browser or run:
    ```powershell
-   Invoke-RestMethod http://localhost:8001/backend/api/public_display.php
+   Invoke-RestMethod http://127.0.0.1:8001/backend/api/public_display.php
    ```
    You should see JSON with `"success": true`.
 
@@ -102,7 +102,7 @@ Queueless is a full-stack queue management system consisting of:
 
 ## Step 3: Install & Start the React Frontend
 
-1. **Check `frontend/.env`:** Leave `VITE_API_BASE_URL` unset during local development. Requests use `/backend/api` and Vite proxies them to `VITE_BACKEND_ORIGIN` (default `http://localhost:8001`).
+1. **Check `frontend/.env`:** Leave `VITE_API_BASE_URL` unset during local development. Requests use `/backend/api` and Vite proxies them to `VITE_BACKEND_ORIGIN` (default `http://127.0.0.1:8001`). If PHP uses a different local address, set `VITE_BACKEND_ORIGIN` to that origin only (no `/backend/api` path).
 
 2. **Install dependencies** (first time only):
    ```powershell
@@ -111,12 +111,12 @@ Queueless is a full-stack queue management system consisting of:
    ```
    > **Windows PowerShell note:** If `npm` fails with `running scripts is disabled on this system` (`npm.ps1` ExecutionPolicy error), use `npm.cmd` instead (e.g., `npm.cmd install`, `npm.cmd run dev`).
 
-3. **Start the frontend development server:**
+3. **Start the frontend development server from the repository root:**
    ```powershell
-   Set-Location c:\Projects\queueless\frontend
+   Set-Location C:\Projects\queueless
    npm.cmd run dev
    ```
-   Open `http://localhost:5173/` on the laptop. For mobile testing, use `http://<laptop-LAN-IP>:5173/` from a phone on the same Wi-Fi (find the laptop IP with `ipconfig`). Allow PHP and Node through Windows Firewall if prompted.
+   The root `package.json` forwards frontend commands to `frontend/`. You can still run `npm.cmd run dev` from `frontend/` directly. Open `http://localhost:5173/` on the laptop. For mobile testing, use `http://<laptop-LAN-IP>:5173/` from a phone on the same Wi-Fi (find the laptop IP with `ipconfig`). Allow Node through Windows Firewall if prompted.
 
 ---
 
@@ -149,7 +149,7 @@ The deployable site is in `frontend/build/client`. Vercel serves it with the SPA
 
 ## Deploying the Frontend to Vercel
 
-The PHP API must be hosted separately at a public HTTPS URL; Vercel cannot reach PHP running on your laptop or at `localhost`. The Vercel guide is also available in [DEPLOY.md](DEPLOY.md).
+The PHP API must be hosted separately at a public HTTPS URL; Vercel static hosting does not run the PHP files in `backend/api/`, and it cannot reach PHP running on your laptop or at `localhost`. The Vercel guide is also available in [DEPLOY.md](DEPLOY.md).
 
 1. In Vercel, set the frontend project's **Root Directory** to `frontend`, build command to `npm run build`, output directory to `build/client`, and install command to `npm ci`. These build and output settings are also in `frontend/vercel.json`. Add this environment variable for each environment you deploy (Production, Preview, or both):
    ```text
@@ -168,8 +168,9 @@ The backend's CORS allowlist is configured in `backend/config/config.php`; its e
 After connecting the GitHub repository to Vercel and selecting its production branch, pushes to that branch deploy automatically. This checkout is currently on `main`; from the repository root, push it with:
 
 ```powershell
-git add README.md HOW_TO_RUN.md DEPLOY.md frontend\react-router.config.ts frontend\vercel.json frontend\app\routes\admin-login-alias.tsx frontend\app\routes\display-alias.tsx
-git commit -m "Configure Vercel deployment"
+git add README.md HOW_TO_RUN.md DEPLOY.md package.json frontend\README.md frontend\.env.example frontend\vite.config.ts frontend\app\context\QueueContext.tsx frontend\app\routes\admin-login.tsx
+git add -u -- app.tsx package-lock.json
+git commit -m "Fix local PHP API proxy and admin login errors"
 git push origin main
 ```
 

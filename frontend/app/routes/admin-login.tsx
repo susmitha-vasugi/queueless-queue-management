@@ -129,9 +129,9 @@ export default function AdminLogin() {
               </p>
             )}
 
-            {(error || apiError) && (
+            {(apiError || error) && (
               <p role="alert" className="admin-login-error">
-                {error || apiError}
+                {apiError || error}
               </p>
             )}
 

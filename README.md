@@ -19,18 +19,20 @@ Requirements: Node.js/npm, PHP 8+ with PDO MySQL, and MySQL/MariaDB.
 2. Configure the PHP backend with `backend/.env.example` as a starting point, then start PHP from the repository root:
 
    ```powershell
-   php -S 0.0.0.0:8001 -t C:\Projects\queueless
+   php -S 127.0.0.1:8001 -t C:\Projects\queueless
    ```
 
-3. In a second terminal, start the frontend:
+3. In a second terminal, install frontend dependencies and start the frontend from the repository root:
 
    ```powershell
-   Set-Location C:\Projects\queueless\frontend
-   npm.cmd ci
+   Set-Location C:\Projects\queueless
+   npm.cmd --prefix frontend ci
    npm.cmd run dev
    ```
 
-4. Open `http://localhost:5173/` in Chrome. The Vite development server proxies `/backend/api` to `http://localhost:8001`; the database-backed features need the PHP and MySQL services running.
+   The root `package.json` forwards `dev`, `build`, and `typecheck` to `frontend/`.
+
+4. Open `http://localhost:5173/` in Chrome. The Vite development server proxies `/backend/api` to `http://127.0.0.1:8001`; the database-backed features need the PHP and MySQL services running.
 
 See [HOW_TO_RUN.md](HOW_TO_RUN.md) for detailed setup and troubleshooting.
 

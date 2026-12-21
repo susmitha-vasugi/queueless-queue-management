@@ -4,7 +4,9 @@ import { defineConfig, loadEnv } from "vite";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
-  const backendOrigin = env.VITE_BACKEND_ORIGIN || "http://localhost:8001";
+  const backendOrigin = (
+    env.VITE_BACKEND_ORIGIN?.trim() || "http://127.0.0.1:8001"
+  ).replace(/\/+$/, "");
 
   return {
     plugins: [tailwindcss(), reactRouter()],
@@ -17,7 +19,7 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       // This proxy is dev-only; production bundles use VITE_API_BASE_URL.
       proxy: {
-        "/backend": {
+        "/backend/api": {
           target: backendOrigin,
           changeOrigin: true,
         },

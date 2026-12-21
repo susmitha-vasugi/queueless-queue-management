@@ -197,7 +197,7 @@ async function requestApi<T>(
     });
   } catch {
     throw new QueueApiError(
-      `Could not connect to the PHP API at ${API_BASE_URL}. Verify VITE_API_BASE_URL and that the PHP backend is reachable.`,
+      `Could not connect to the PHP API at ${API_BASE_URL}. Verify VITE_API_BASE_URL, VITE_BACKEND_ORIGIN, and that the PHP backend is running.`,
       null,
     );
   }
@@ -209,7 +209,7 @@ async function requestApi<T>(
     const isProxyUnreachable = response.status === 502 || response.status === 503 || response.status === 504;
     throw new QueueApiError(
       isProxyUnreachable
-        ? `Could not connect to the PHP API via ${API_BASE_URL}. Verify the API URL and PHP server availability.`
+        ? `Could not connect to the PHP API via ${API_BASE_URL}. Verify VITE_BACKEND_ORIGIN and that PHP is running at the configured backend origin.`
         : `The PHP API returned an invalid response (${response.status}).`,
       isProxyUnreachable ? null : response.status,
     );

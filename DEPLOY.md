@@ -4,7 +4,7 @@
 
 ## Architecture
 
-Vercel serves the React Router frontend as a static single-page app. The PHP API and MySQL/MariaDB database must run on a separate publicly reachable host. Do not configure the frontend to call `localhost` in production.
+Vercel serves the React Router frontend as a static single-page app. The PHP API and MySQL/MariaDB database must run on a separate publicly reachable host. PHP files under `backend/api/` are not PHP functions or routes hosted by Vercel's static frontend deployment; do not configure the frontend to call `localhost` in production.
 
 The React Router build uses SPA mode and outputs static files to `frontend/build/client`. `frontend/vercel.json` sets that output directory and rewrites browser routes to `index.html`, so routes such as `/display` and `/admin/login` work on direct visits and reloads.
 
@@ -45,18 +45,19 @@ For browser testing with live API features, start the PHP server from a second t
 
 ```powershell
 Set-Location C:\Projects\queueless
-php -S 0.0.0.0:8001 -t C:\Projects\queueless
+php -S 127.0.0.1:8001 -t C:\Projects\queueless
 ```
 
-Then start Vite in the frontend terminal with `npm.cmd run dev` and open `http://localhost:5173/` in Chrome. Local API requests use the Vite proxy to `http://localhost:8001`; set `VITE_BACKEND_ORIGIN` in `frontend/.env` only if the local PHP server uses another address.
+Then start Vite in the frontend terminal with `npm.cmd run dev` and open `http://localhost:5173/` in Chrome. Local API requests use the Vite proxy to `http://127.0.0.1:8001`; set `VITE_BACKEND_ORIGIN` in `frontend/.env` only if the local PHP server uses another address. For Vercel, host PHP separately and set `VITE_API_BASE_URL` to that public API URL.
 
 ## Push to GitHub for auto-deploy
 
 After connecting the GitHub repository to Vercel and setting its production branch, commit and push changes from the repository root:
 
 ```powershell
-git add README.md HOW_TO_RUN.md DEPLOY.md frontend\react-router.config.ts frontend\vercel.json frontend\app\routes\admin-login-alias.tsx frontend\app\routes\display-alias.tsx
-git commit -m "Configure Vercel deployment"
+git add README.md HOW_TO_RUN.md DEPLOY.md package.json frontend\README.md frontend\.env.example frontend\vite.config.ts frontend\app\context\QueueContext.tsx frontend\app\routes\admin-login.tsx
+git add -u -- app.tsx package-lock.json
+git commit -m "Fix local PHP API proxy and admin login errors"
 git push origin main
 ```
 

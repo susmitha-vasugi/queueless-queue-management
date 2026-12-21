@@ -34,7 +34,7 @@ npm run dev
 
 Your application will be available at `http://localhost:5173`.
 
-For Queueless local development, leave `VITE_API_BASE_URL` unset. Requests to `/backend/api` are proxied to PHP at `VITE_BACKEND_ORIGIN` (default `http://localhost:8001`).
+For Queueless local development, leave `VITE_API_BASE_URL` unset. Requests to `/backend/api` are proxied to PHP at `VITE_BACKEND_ORIGIN` (default `http://127.0.0.1:8001`). Start PHP from the repository root with `php -S 127.0.0.1:8001 -t C:\Projects\queueless`.
 
 ## Building for Production
 
