@@ -165,9 +165,12 @@ class QueueApiError extends Error {
   }
 }
 
+const defaultApiBaseUrl =
+  typeof window === "undefined"
+    ? "http://localhost:8001/backend/api"
+    : `${window.location.protocol}//${window.location.hostname}:8001/backend/api`;
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ||
-  "http://localhost:8000/backend/api"
+  import.meta.env.VITE_API_BASE_URL || defaultApiBaseUrl
 ).replace(/\/+$/, "");
 
 const QueueContext = createContext<QueueContextValue | null>(null);
@@ -202,7 +205,7 @@ async function requestApi<T>(
     const isProxyUnreachable = response.status === 502 || response.status === 503 || response.status === 504;
     throw new QueueApiError(
       isProxyUnreachable
-        ? `Could not connect to the PHP API via ${API_BASE_URL}. Check that the PHP server is running on port 8000.`
+        ? `Could not connect to the PHP API via ${API_BASE_URL}. Check that the PHP server is running on port 8001.`
         : `The PHP API returned an invalid response (${response.status}).`,
       isProxyUnreachable ? null : response.status,
     );

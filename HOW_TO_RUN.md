@@ -11,11 +11,11 @@ Queueless is a full-stack queue management system consisting of:
 
 1. **Development mode (recommended):**
    - **MySQL** runs on `127.0.0.1:3306` serving `queueless_db`.
-   - **PHP built-in server** runs at `http://localhost:8000` with document root `c:\Projects\queueless`.
-   - **Vite / React Router dev server** runs at `http://localhost:5173` (or `http://127.0.0.1:5173`) and calls `http://localhost:8000/backend/api` directly. PHP allows credentialed CORS requests from the local frontend origins so admin session cookies (`PHPSESSID`) work.
+   - **PHP built-in server** listens on port `8001` with document root `C:\Projects\queueless`.
+   - **Vite / React Router dev server** runs at port `5173`. The frontend derives the API hostname from the browser URL, so laptop and mobile devices on the same Wi-Fi can use the same setup. PHP allows credentialed CORS from same-host development origins so admin session cookies (`PHPSESSID`) work.
 2. **Production build mode:**
    - Building `frontend/` (`npm run build`) generates `frontend/build/client` and `frontend/build/server/index.js`.
-   - Running `npm run start` serves the React Router app on `http://localhost:3000`, which communicates with `http://localhost:8000/backend/api` via credentialed CORS (origins configured in `backend/config/config.php`).
+   - Running `npm run start` serves the React Router app on port `3000`; it communicates with PHP on port `8001` using the browser's hostname.
 
 ---
 
@@ -87,14 +87,14 @@ Queueless is a full-stack queue management system consisting of:
 2. **Start the PHP development server** from the project root (`c:\Projects\queueless`):
    ```powershell
    Set-Location c:\Projects\queueless
-   C:\xampp\php\php.exe -S localhost:8000 -t c:\Projects\queueless
+   C:\xampp\php\php.exe -S 0.0.0.0:8001 -t C:\Projects\queueless
    ```
-   *(If `php` is on your system `PATH`, `php -S localhost:8000 -t .` works too. Keep this terminal open.)*
+   *(If `php` is on your system `PATH`, run `php -S 0.0.0.0:8001 -t C:\Projects\queueless` instead. Keep this terminal open. Binding to `0.0.0.0` is required for mobile devices on your Wi-Fi. Port `8001` avoids an unrelated server already using port `8000`.)*
 
 3. **Verify the backend & database connection:**
-   Open `http://localhost:8000/backend/api/public_display.php` in your browser or run:
+   Open `http://localhost:8001/backend/api/public_display.php` in your browser or run:
    ```powershell
-   Invoke-RestMethod http://localhost:8000/backend/api/public_display.php
+   Invoke-RestMethod http://localhost:8001/backend/api/public_display.php
    ```
    You should see JSON with `"success": true`.
 
@@ -102,33 +102,27 @@ Queueless is a full-stack queue management system consisting of:
 
 ## Step 3: Install & Start the React Frontend
 
-1. **Check `frontend/.env`:**
-   In development, `frontend/.env` sets:
-   ```env
-   VITE_API_BASE_URL=http://localhost:8000/backend/api
-   VITE_BACKEND_ORIGIN=http://localhost:8000
-   ```
-   The frontend calls PHP directly using `VITE_API_BASE_URL`; Vite's `/backend` proxy remains available for any same-origin callers.
+1. **Check `frontend/.env`:** Do not set `VITE_API_BASE_URL` for local development. The frontend builds the PHP API URL from the hostname used to open the page and uses port `8001`. `VITE_BACKEND_ORIGIN` only configures Vite's optional `/backend` proxy.
 
 2. **Install dependencies** (first time only):
    ```powershell
    Set-Location c:\Projects\queueless\frontend
-   npm install
+   npm.cmd install
    ```
    > **Windows PowerShell note:** If `npm` fails with `running scripts is disabled on this system` (`npm.ps1` ExecutionPolicy error), use `npm.cmd` instead (e.g., `npm.cmd install`, `npm.cmd run dev`).
 
 3. **Start the frontend development server:**
    ```powershell
    Set-Location c:\Projects\queueless\frontend
-   npm run dev
+   npm.cmd run dev
    ```
-   Open the URL printed in the terminal (typically `http://localhost:5173/`).
+   Open `http://localhost:5173/` on the laptop. For mobile testing, use `http://<laptop-LAN-IP>:5173/` from a phone on the same Wi-Fi (find the laptop IP with `ipconfig`). Allow PHP and Node through Windows Firewall if prompted.
 
 ---
 
 ## Step 4: Using & Verifying the Application
 
-Once **MySQL**, **PHP (`:8000`)**, and **Frontend (`:5173`)** are all running:
+Once **MySQL**, **PHP (`:8001`)**, and **Frontend (`:5173`)** are all running, open the app on the laptop at `http://localhost:5173/` or on a phone at `http://<laptop-LAN-IP>:5173/`:
 
 | Page | URL | Purpose |
 | --- | --- | --- |
@@ -143,15 +137,14 @@ Once **MySQL**, **PHP (`:8000`)**, and **Frontend (`:5173`)** are all running:
 
 To test the production SSR build:
 
-1. In `frontend/.env`, set `VITE_API_BASE_URL=http://localhost:8000/backend/api`.
-2. Build and start the React Router server:
+1. Build and start the React Router server:
    ```powershell
    Set-Location c:\Projects\queueless\frontend
-   npm run build
-   npm run start
+   npm.cmd run build
+   npm.cmd run start
    ```
-3. Keep MySQL (`3306`) and PHP (`localhost:8000`) running, then open `http://localhost:3000/`.
-   *(The PHP API allows the configured local frontend origins and credentials for admin session cookies.)*
+3. Keep MySQL (`3306`) and PHP (`:8001`) running, then open `http://localhost:3000/` (or `http://<laptop-LAN-IP>:3000/` on a phone).
+   *(The frontend API hostname follows the page URL; PHP allows credentialed same-host requests for admin session cookies.)*
 
 ---
 
@@ -165,5 +158,5 @@ To test the production SSR build:
   Note that `admin / 1234` is only for offline demo mode when the PHP API is down. When connected to MySQL, `admin_auth.php` verifies against the bcrypt `password_hash` stored in `queueless_db.admin_users`. See Step 1.4 to reset the password if needed.
 - **PowerShell blocks `npm` (`PSSecurityException`):**
   Run `npm.cmd` instead of `npm` (for example: `npm.cmd run dev`).
-- **Port `8000` or `5173` already in use:**
-  Stop the existing process on that port, or start PHP on another port (e.g., `8080`) and update both `VITE_API_BASE_URL=http://localhost:8080/backend/api` and `VITE_BACKEND_ORIGIN=http://localhost:8080` in `frontend/.env`.
+- **Port `8001` or `5173` already in use:**
+  Stop the existing process on that port. If you change PHP's port, update the API URL in `frontend/app/context/QueueContext.tsx` and allow the frontend origin in `backend/config/config.php`.

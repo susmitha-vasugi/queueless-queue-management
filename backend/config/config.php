@@ -86,7 +86,7 @@ define('DB_USER', $databaseUser === false || $databaseUser === '' ? 'root' : $da
 define('DB_PASS', $databasePassword === false ? '' : $databasePassword);
 define('DB_CHARSET', 'utf8mb4');
 
-// Allow the React Vite development server, React Router serve, PHP dev server, and legacy Live Server origins.
+// Allow configured local origins and same-host development origins used by LAN devices.
 $allowedOrigins = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
@@ -98,8 +98,22 @@ $allowedOrigins = [
     'http://127.0.0.1:5500',
 ];
 $requestOrigin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$originParts = parse_url($requestOrigin);
+$requestHostParts = parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''));
+$originHost = is_array($originParts) ? strtolower($originParts['host'] ?? '') : '';
+$requestHost = is_array($requestHostParts) ? strtolower($requestHostParts['host'] ?? '') : '';
+$originPort = is_array($originParts) ? (int) ($originParts['port'] ?? 0) : 0;
+$sameHostDevelopmentOrigin = $originHost !== ''
+    && $originHost === $requestHost
+    && in_array($originParts['scheme'] ?? '', ['http', 'https'], true)
+    && !isset($originParts['user'])
+    && !isset($originParts['pass'])
+    && !isset($originParts['path'])
+    && !isset($originParts['query'])
+    && !isset($originParts['fragment'])
+    && in_array($originPort, [3000, 5173, 5500, 8000], true);
 header('Vary: Origin');
-if (in_array($requestOrigin, $allowedOrigins, true)) {
+if (in_array($requestOrigin, $allowedOrigins, true) || $sameHostDevelopmentOrigin) {
     header('Access-Control-Allow-Origin: ' . $requestOrigin);
     header('Access-Control-Allow-Credentials: true');
 }

@@ -134,18 +134,18 @@ Queueless/
    $env:QUEUELESS_DB_PASS = "your-local-MySQL-password"
    ```
    Set any other connection value the same way, replacing `PASS` with `HOST`, `PORT`, `NAME`, or `USER`. Leave `QUEUELESS_DB_PASS` unset if the account has an empty password. Do not put your real password in a public repository.
-3. Start PHP's local development server:
+3. Start PHP's local development server so it is reachable from the laptop and mobile devices on the same Wi-Fi:
    ```powershell
-   C:\xampp\php\php.exe -S localhost:8000 -t C:\Projects\queueless
+   C:\xampp\php\php.exe -S 0.0.0.0:8001 -t C:\Projects\queueless
    ```
-   If `php` is already on your PATH, you can use `php -S localhost:8000 -t C:\Projects\queueless` instead. Keep this terminal open while testing.
-4. Open `http://localhost:8000/` for the frontend homepage. The backend API base URL is `http://localhost:8000/backend/api/`. For example, the visitor-registration endpoint is `http://localhost:8000/backend/api/register_visitor.php`.
+   If `php` is already on your PATH, use `php -S 0.0.0.0:8001 -t C:\Projects\queueless`. Keep this terminal open while testing. Port `8001` avoids the unrelated local server on port `8000`.
+4. The backend API base URL is `http://localhost:8001/backend/api/` on the laptop. The frontend derives the API hostname from the URL used to open it; for mobile use, both servers must be running and the phone must open the laptop's LAN IP.
 
 ### D. Open and test the application
 
-Open `http://localhost:8000/`. The root PHP page serves the built React app from `frontend/dist/`. The visitor registration, token confirmation, and public queue display use the PHP APIs on the same server. Registering a visitor requires a running MySQL service and the existing `queueless_db` database.
+Start the React frontend separately by following the Vite instructions below. The visitor registration, token status, and public queue display use the PHP APIs and require a running MySQL service and the existing `queueless_db` database.
 
-For frontend development with Vite hot reload, keep the PHP server running on port `8000`, open a second terminal in `frontend/`, run `npm run dev`, and visit `http://127.0.0.1:5173/`. Vite proxies `/backend` API requests to the PHP server.
+For frontend development with Vite hot reload, keep the PHP server running on port `8001`, open a second terminal in `frontend/`, run `npm.cmd install` once and then `npm.cmd run dev`, and visit `http://localhost:5173/`. On a phone connected to the same Wi-Fi, visit `http://<laptop-LAN-IP>:5173/` (find the IP using `ipconfig`). Allow PHP and Node through Windows Firewall if prompted.
 
 The registration endpoint accepts a JSON `POST` with `service`, `visitor_name`, and `mobile`. The public display endpoint accepts `GET`; token status accepts `GET` with `token_id`. Admin and queue-management endpoints require an authenticated admin session and use live database records.
 

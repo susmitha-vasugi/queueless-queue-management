@@ -4,7 +4,7 @@ import { defineConfig, loadEnv } from "vite";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
-  const backendOrigin = env.VITE_BACKEND_ORIGIN || "http://localhost:8000";
+  const backendOrigin = env.VITE_BACKEND_ORIGIN || "http://localhost:8001";
 
   return {
     plugins: [tailwindcss(), reactRouter()],
